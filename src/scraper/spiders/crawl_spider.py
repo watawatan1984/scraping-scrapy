@@ -11,6 +11,7 @@ from scrapy.spiders import CrawlSpider, Rule
 from scraper.extraction import extract_value
 from scraper.loaders import load_product_item
 from scraper.models import ScrapyConfig
+from scraper.spiders.safety import allowed_domains, allowed_origins, is_same_origin_url
 
 
 class DemoCrawlSpider(CrawlSpider):
@@ -31,9 +32,12 @@ class DemoCrawlSpider(CrawlSpider):
         self.config = config
         if config:
             self.start_urls = config.start_urls
+            self.allowed_domains = allowed_domains(config.start_urls)
+            self._allowed_origins = allowed_origins(config.start_urls)
             self.required_fields = [field.name for field in config.extract.fields if field.required]
             self.dedupe_keys = config.output.dedupe_keys
         else:
+            self._allowed_origins = allowed_origins(self.start_urls)
             self.required_fields = []
             self.dedupe_keys = []
         self.pages_seen = 0
@@ -103,6 +107,8 @@ class DemoCrawlSpider(CrawlSpider):
         return self._items_seen < self.config.limits.max_items
 
     def _can_follow_rule_request(self, request: Request) -> bool:
+        if not is_same_origin_url(request.url, request.url, self._allowed_origins):
+            return False
         if not self.config:
             return True
         rule_index = int(request.meta.get("rule", -1))

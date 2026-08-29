@@ -32,15 +32,19 @@ PROTECTED_OUTPUT_PARTS = {
 T = TypeVar("T")
 
 
+ALLOWED_OUTPUT_ENCODINGS = {"utf-8-sig", "utf-8"}
+
+
 def load_config(path: Path) -> ScrapyConfig:
     with path.open(encoding="utf-8") as fh:
         raw = yaml.safe_load(fh) or {}
     if not isinstance(raw, dict):
         raise ValueError("configuration root must be a mapping")
-    return validate_config(cast(dict[str, object], raw))
+    return validate_config(cast(dict[str, object], raw), base_dir=_config_base_dir(path))
 
 
-def validate_config(raw: dict[str, object]) -> ScrapyConfig:
+def validate_config(raw: dict[str, object], base_dir: Path | None = None) -> ScrapyConfig:
+    base_dir = (base_dir or Path.cwd()).resolve()
     start_urls = _str_list(raw.get("start_urls"), "start_urls")
     if not start_urls:
         raise ValueError("start_urls must contain at least one URL")
@@ -71,7 +75,10 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
     field_order = _str_list(output_raw.get("field_order"), "output.field_order", default=[])
     if not field_order:
         field_order = [field.name for field in fields]
-    output_path = _safe_output_path(_str(output_raw.get("path"), "output.path"))
+    output_path = _safe_output_path(_str(output_raw.get("path"), "output.path"), base_dir)
+    output_encoding = _str(output_raw.get("encoding", "utf-8-sig"), "output.encoding")
+    if output_encoding not in ALLOWED_OUTPUT_ENCODINGS:
+        raise ValueError("output.encoding must be one of: utf-8-sig, utf-8")
 
     return ScrapyConfig(
         start_urls=start_urls,
@@ -94,7 +101,7 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
         ),
         output=OutputSpec(
             path=output_path,
-            encoding=_str(output_raw.get("encoding", "utf-8-sig"), "output.encoding"),
+            encoding=output_encoding,
             include_header=_bool(output_raw.get("include_header", True), "output.include_header"),
             field_order=field_order,
             dedupe_keys=_str_list(output_raw.get("dedupe_keys"), "output.dedupe_keys", default=[]),
@@ -165,20 +172,25 @@ def _env_mapping(value: object, name: str) -> dict[str, str]:
     return resolved
 
 
-def _safe_output_path(value: str) -> Path:
+def _config_base_dir(path: Path) -> Path:
+    cursor = path.resolve().parent
+    for candidate in (cursor, *cursor.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return cursor
+
+
+def _safe_output_path(value: str, base_dir: Path) -> Path:
     path = Path(value)
     if path.suffix.lower() != ".csv":
         raise ValueError("output.path must point to a .csv file")
-
-    parts = {part.lower() for part in path.parts}
-    protected_hits = parts & PROTECTED_OUTPUT_PARTS
-    if protected_hits:
-        hit_list = ", ".join(sorted(protected_hits))
-        raise ValueError(f"output.path may not target protected project paths: {hit_list}")
-
-    if "output" not in parts:
-        raise ValueError("output.path must be inside an output directory")
-    return path
+    resolved = path.resolve() if path.is_absolute() else (base_dir / path).resolve()
+    output_root = (base_dir / "output").resolve()
+    try:
+        resolved.relative_to(output_root)
+    except ValueError as exc:
+        raise ValueError("output.path must resolve inside the configured output directory") from exc
+    return resolved
 
 
 def _mapping(value: object, name: str, default: T | None = None) -> Mapping[str, object] | T:

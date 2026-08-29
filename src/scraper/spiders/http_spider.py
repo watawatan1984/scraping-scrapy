@@ -9,6 +9,7 @@ from scrapy.http import Response
 from scraper.extraction import extract_value
 from scraper.loaders import load_product_item
 from scraper.models import ScrapyConfig
+from scraper.spiders.safety import allowed_domains, allowed_origins, is_same_origin_url
 
 CookieValue: TypeAlias = str | bytes | bool | float | int
 RequestCookies: TypeAlias = dict[str | bytes, CookieValue] | None
@@ -24,9 +25,12 @@ class DemoHttpSpider(scrapy.Spider):
         self.pages_seen = 0
         if config:
             self.start_urls = config.start_urls
+            self.allowed_domains = allowed_domains(config.start_urls)
+            self._allowed_origins = allowed_origins(config.start_urls)
             self.required_fields = [field.name for field in config.extract.fields if field.required]
             self.dedupe_keys = config.output.dedupe_keys
         else:
+            self._allowed_origins = allowed_origins(self.start_urls)
             self.required_fields = []
             self.dedupe_keys = []
         self._items_seen = 0
@@ -71,12 +75,13 @@ class DemoHttpSpider(scrapy.Spider):
             and self._items_seen < self.config.limits.max_items
         ):
             next_href = response.css(next_css).get()
-            if next_href:
+            if next_href and self._can_follow(next_href, response.url):
                 yield response.follow(next_href, callback=self.parse, cookies=self._cookies())
 
     def _parse_builtin_demo(self, response: Response) -> Iterable[scrapy.Request]:
         for href in response.css("a.card-link::attr(href)").getall():
-            yield response.follow(href, callback=self.parse_detail)
+            if self._can_follow(href, response.url):
+                yield response.follow(href, callback=self.parse_detail)
 
     def parse_detail(self, response: Response) -> dict[str, str]:
         return {
@@ -88,3 +93,6 @@ class DemoHttpSpider(scrapy.Spider):
         if not self.config or not self.config.crawler.cookies_enabled:
             return None
         return cast(RequestCookies, self.config.request.cookies)
+
+    def _can_follow(self, url: str, base_url: str) -> bool:
+        return is_same_origin_url(url, base_url, self._allowed_origins)
