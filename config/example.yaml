@@ -1,0 +1,37 @@
+start_urls:
+  - http://127.0.0.1:8767/catalog/page-1.html
+request:
+  timeout_seconds: 15.0
+  delay_seconds: 0.25
+  max_retries: 3
+  headers: {}
+limits:
+  max_pages: 3
+  max_items: 50
+extract:
+  row_selector: ".card"
+  fields:
+    - name: title
+      css: "h2::text"
+    - name: price
+      css: ".price::text"
+    - name: href
+      css: "a::attr(href)"
+      kind: url
+output:
+  path: output/items.csv
+  encoding: utf-8-sig
+  include_header: true
+  field_order: [title, price, href]
+  dedupe_keys: [href]
+crawler:
+  spider: http
+  obey_robots_txt: true
+  auto_throttle: true
+  cookies_enabled: false
+  user_agent: "scraping-scrapy-boilerplate/0.1 (+local-demo)"
+  pagination:
+    next_css: "a.next::attr(href)"
+logging:
+  level: INFO
+  format: "%(asctime)s %(levelname)s %(name)s %(message)s"
