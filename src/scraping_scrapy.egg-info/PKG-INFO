@@ -1,0 +1,20 @@
+Metadata-Version: 2.4
+Name: scraping-scrapy
+Version: 0.1.0
+Summary: Typed Scrapy boilerplate with local demo crawl and CSV export.
+Author: watawatan1984
+License: MIT
+Requires-Python: >=3.11
+License-File: LICENSE
+Requires-Dist: itemadapter>=0.9
+Requires-Dist: itemloaders>=1.3
+Requires-Dist: PyYAML>=6.0
+Requires-Dist: Scrapy>=2.11
+Provides-Extra: dev
+Requires-Dist: mypy>=1.10; extra == "dev"
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: ruff>=0.5; extra == "dev"
+Requires-Dist: types-PyYAML>=6.0; extra == "dev"
+Provides-Extra: playwright
+Requires-Dist: scrapy-playwright>=0.0.40; extra == "playwright"
+Dynamic: license-file

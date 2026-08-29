@@ -1,0 +1,25 @@
+from pathlib import Path
+
+from scraper.config import load_config
+from scraper.settings import build_scrapy_settings
+
+
+def test_build_scrapy_settings_uses_safe_defaults(tmp_path: Path) -> None:
+    path = tmp_path / "example.yaml"
+    path.write_text(
+        "start_urls:\n  - http://127.0.0.1:8767/catalog/page-1.html\n"
+        "request:\n  delay_seconds: 0.0\n  max_retries: 2\n"
+        "limits:\n  max_pages: 2\n"
+        "extract:\n"
+        "  row_selector: .card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        f"output:\n  path: {(tmp_path / 'output/items.csv').as_posix()}\n",
+        encoding="utf-8",
+    )
+    settings = build_scrapy_settings(load_config(path))
+    assert settings["ROBOTSTXT_OBEY"] is True
+    assert settings["AUTOTHROTTLE_ENABLED"] is True
+    assert settings["COOKIES_ENABLED"] is False
+    assert settings["RETRY_TIMES"] == 2
+    assert settings["FEEDS"]

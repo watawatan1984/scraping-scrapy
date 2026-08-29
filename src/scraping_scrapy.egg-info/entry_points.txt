@@ -1,0 +1,2 @@
+[console_scripts]
+scraping-scrapy = scraper.cli:main
