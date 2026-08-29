@@ -140,6 +140,20 @@ Retry は有効で、`request.max_retries`、`crawler.retry_backoff_seconds`、`
 
 CSV は `output.path` に出力され、既定で `utf-8-sig` です。Excel で日本語を開く前提ならこのままにします。差分確認やプログラム処理が中心なら `utf-8` へ変えても構いません。Screenshot は標準機能では保存しません。必要な場合は scrapy-playwright の page hook などで明示的に追加してください。
 
+## 実サイトを低頻度で確認する例
+
+`src/scraper/yahoo_finance_history.py` は、Yahoo!ファイナンスの時系列ページから指定3銘柄の直近取引日、終値、出来高を取得し、ローカルCSVへ重複なく追記する実践例です。
+
+```powershell
+.\.venv\Scripts\python -m scraper.yahoo_finance_history
+```
+
+既定の取得対象は `7203.T`、`6501.T`、`9104.T`、出力先は `.artifacts/yahoo-finance-history.csv` です。`stock_code + trade_date` を重複キーにするため、同じ取引日のデータを再実行しても行は増えません。土日祝日を含むため、「昨日」は暦日ではなく時系列表の直近取引日として扱います。
+
+この例は `ROBOTSTXT_OBEY=true`、同時リクエスト数1、リクエスト間隔2秒、Cookie無効で動作します。Yahoo!ファイナンスの注意事項では株式情報の転用が禁じられているため、生成CSVは `.gitignore` 対象のローカル検証用です。実値CSVを公開・販売・再配布しないでください。
+
+対象を変更するときは、利用規約、robots.txt、再配布可否、アクセス頻度を改めて確認してください。HTML見出しが変わった場合は、推測した列で保存せず明示的に停止します。
+
 ## スリープと待機
 
 固定 `sleep` は本番の待機戦略ではありません。通常は AutoThrottle、`DOWNLOAD_DELAY`、Retry backoff、HTTP の状態コードを使います。固定待機を使ってよいのは、ローカルデモの制御、障害再現、対象サイトに負荷をかけないための一時的な調査、または外部の明示ルールに従う controlled pacing だけです。

@@ -9,6 +9,7 @@ htmlcov/
 .env
 .env.*
 output/
+.artifacts/
 .scrapy/
 playwright/.auth/
 cookies.json
