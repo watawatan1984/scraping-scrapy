@@ -32,3 +32,26 @@ def test_build_scrapy_settings_uses_safe_defaults(tmp_path: Path) -> None:
     )
     assert settings["DOWNLOADER_MIDDLEWARES"]["scraper.retry.RetryBackoffMiddleware"] == 550
     assert settings["FEEDS"]
+    assert "DOWNLOAD_HANDLERS" not in settings
+
+
+def test_build_scrapy_settings_wires_playwright_for_dynamic_spider(tmp_path: Path) -> None:
+    path = tmp_path / "dynamic.yaml"
+    path.write_text(
+        "start_urls:\n  - http://127.0.0.1:8767/catalog/page-1.html\n"
+        "request:\n  delay_seconds: 0.0\n"
+        "extract:\n"
+        "  row_selector: .card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        f"output:\n  path: {(tmp_path / 'output/items.csv').as_posix()}\n"
+        "crawler:\n  spider: dynamic\n",
+        encoding="utf-8",
+    )
+    settings = build_scrapy_settings(load_config(path))
+    assert settings["DOWNLOAD_HANDLERS"] == {
+        "http": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+        "https": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+    }
+    assert settings["TWISTED_REACTOR"] == "twisted.internet.asyncioreactor.AsyncioSelectorReactor"
+    assert settings["PLAYWRIGHT_BROWSER_TYPE"] == "chromium"

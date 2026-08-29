@@ -11,6 +11,7 @@ The demo uses the name `ProductItem`, but the runtime contract is intentionally 
 From the repository root, use the repo `.venv` in Windows PowerShell.
 
 ```powershell
+py -3.11 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev,playwright]"
 .\.venv\Scripts\python -m http.server 8767 --bind 127.0.0.1 --directory tests\fixtures\demo_site
 ```
@@ -115,18 +116,18 @@ Retry is enabled and uses `request.max_retries`, `crawler.retry_backoff_seconds`
 
 For dynamic pages, first check whether the data can be replayed from HTTP responses, embedded JSON, public APIs, or other source data. Browser automation is slower, less stable, and more likely to collide with login, CAPTCHA, WAF, and terms-of-service boundaries.
 
-Use `crawler.spider: dynamic` only when the optional `scrapy-playwright` bridge is needed.
+Use `crawler.spider: dynamic` only when the optional `scrapy-playwright` bridge is needed. When `dynamic` is selected, the settings include `DOWNLOAD_HANDLERS` with `scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler`, `TWISTED_REACTOR` with `twisted.internet.asyncioreactor.AsyncioSelectorReactor`, and `PLAYWRIGHT_BROWSER_TYPE` with `chromium`.
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[playwright]"
 .\.venv\Scripts\python -m playwright install chromium
 ```
 
-The bridge is a minimal example that sets `meta["playwright"] = True` on requests. It is not for bypassing authentication, CAPTCHA, robots.txt, rate limits, or access controls.
+The bridge enables the downloader handler and sets `meta["playwright"] = True` on requests. It is not for bypassing authentication, CAPTCHA, robots.txt, rate limits, or access controls.
 
 ## Debugging with logs, screenshots, and CSV
 
-Set `logging.level` and `logging.format` in YAML. Use `INFO` normally and `DEBUG` only while investigating selectors or crawl flow. Scrapy logs request URLs, retry behavior, and finish reasons on stderr; compare those with CSV row counts.
+Set `logging.level` and `logging.format` in YAML. Use `INFO` normally and `DEBUG` only while investigating selectors, crawl flow, or per-request URLs. Scrapy logs retry behavior, finish reasons, and request URLs at DEBUG on stderr; compare those with CSV row counts.
 
 CSV output goes to `output.path` and defaults to `utf-8-sig`. Keep that encoding when opening Japanese data in Excel. Switch to `utf-8` when downstream tooling prefers it. Screenshots are not saved by default. Add them explicitly through scrapy-playwright page hooks when needed.
 

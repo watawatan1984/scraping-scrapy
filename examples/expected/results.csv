@@ -1,3 +1,3 @@
-title,price
-Item 1,"1,000 JPY"
-Item 2,"2,000 JPY"
+﻿title,price,href
+Item 1,"1,000 JPY",http://127.0.0.1:8767/catalog/detail-1.html
+Item 2,"2,000 JPY",http://127.0.0.1:8767/catalog/detail-2.html

@@ -11,6 +11,7 @@
 Windows PowerShell で、リポジトリ直下から `.venv` を使います。
 
 ```powershell
+py -3.11 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev,playwright]"
 .\.venv\Scripts\python -m http.server 8767 --bind 127.0.0.1 --directory tests\fixtures\demo_site
 ```
@@ -115,18 +116,18 @@ Retry は有効で、`request.max_retries`、`crawler.retry_backoff_seconds`、`
 
 動的ページでも、まず HTTP レスポンス、埋め込み JSON、公開 API、ソースデータの replay で取れるかを確認します。ブラウザ自動操作は遅く、壊れやすく、ログイン・CAPTCHA・WAF・利用規約の問題を増やすため最初の選択肢ではありません。
 
-必要な場合だけ `crawler.spider: dynamic` とし、optional extra の `scrapy-playwright` を使います。
+必要な場合だけ `crawler.spider: dynamic` とし、optional extra の `scrapy-playwright` を使います。`dynamic` を選ぶと `DOWNLOAD_HANDLERS` に `scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler`、`TWISTED_REACTOR` に `twisted.internet.asyncioreactor.AsyncioSelectorReactor`、`PLAYWRIGHT_BROWSER_TYPE` に `chromium` が設定されます。
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[playwright]"
 .\.venv\Scripts\python -m playwright install chromium
 ```
 
-この bridge は request に `meta["playwright"] = True` を付ける最小例です。認証、CAPTCHA、robots.txt、rate limit、アクセス制御を回避する目的では使いません。
+この bridge は downloader handler を有効にし、request に `meta["playwright"] = True` を付ける最小実装です。認証、CAPTCHA、robots.txt、rate limit、アクセス制御を回避する目的では使いません。
 
 ## ログ・Screenshot・CSVでのデバッグ
 
-ログは `logging.level` と `logging.format` で変更できます。通常は `INFO`、selector 調査時だけ `DEBUG` にします。標準エラーには Scrapy の取得 URL、Retry、終了理由が出るため、CSV の行数と合わせて確認してください。
+ログは `logging.level` と `logging.format` で変更できます。通常は `INFO`、selector 調査やリクエスト URL の確認時だけ `DEBUG` にします。標準エラーには Retry、終了理由、DEBUG 時の取得 URL が出るため、CSV の行数と合わせて確認してください。
 
 CSV は `output.path` に出力され、既定で `utf-8-sig` です。Excel で日本語を開く前提ならこのままにします。差分確認やプログラム処理が中心なら `utf-8` へ変えても構いません。Screenshot は標準機能では保存しません。必要な場合は scrapy-playwright の page hook などで明示的に追加してください。
 

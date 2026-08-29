@@ -8,7 +8,7 @@ from scraper.models import ScrapyConfig
 def build_scrapy_settings(config: ScrapyConfig) -> dict[str, object]:
     output_path = Path(config.output.path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    return {
+    settings: dict[str, object] = {
         "ROBOTSTXT_OBEY": config.crawler.obey_robots_txt,
         "AUTOTHROTTLE_ENABLED": config.crawler.auto_throttle,
         "AUTOTHROTTLE_START_DELAY": config.request.delay_seconds,
@@ -39,3 +39,15 @@ def build_scrapy_settings(config: ScrapyConfig) -> dict[str, object]:
             }
         },
     }
+    if config.crawler.spider == "dynamic":
+        settings.update(
+            {
+                "DOWNLOAD_HANDLERS": {
+                    "http": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+                    "https": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+                },
+                "TWISTED_REACTOR": "twisted.internet.asyncioreactor.AsyncioSelectorReactor",
+                "PLAYWRIGHT_BROWSER_TYPE": "chromium",
+            }
+        )
+    return settings
