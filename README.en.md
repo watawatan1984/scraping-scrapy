@@ -11,10 +11,13 @@ The demo uses the name `ProductItem`, but the runtime contract is intentionally 
 From the repository root, use the repo `.venv` in Windows PowerShell.
 
 ```powershell
-py -3.11 -m venv .venv
+python --version
+python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev,playwright]"
 .\.venv\Scripts\python -m http.server 8767 --bind 127.0.0.1 --directory tests\fixtures\demo_site
 ```
+
+Confirm that `python --version` reports Python 3.11 or newer.
 
 In another PowerShell window, validate the config and run the real crawl.
 

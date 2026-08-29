@@ -39,7 +39,9 @@ def test_readme_mentions_boilerplate_and_utf8_sig() -> None:
     text = Path("README.md").read_text(encoding="utf-8").lower()
     assert "boilerplate" in text
     assert "utf-8-sig" in text
-    assert "py -3.11 -m venv .venv" in text
+    assert "python --version" in text
+    assert "python -m venv .venv" in text
+    assert "py -3.11 -m venv .venv" not in text
 
 
 def test_expected_csv_fixture_matches_three_column_contract() -> None:

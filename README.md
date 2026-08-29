@@ -11,10 +11,13 @@
 Windows PowerShell で、リポジトリ直下から `.venv` を使います。
 
 ```powershell
-py -3.11 -m venv .venv
+python --version
+python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev,playwright]"
 .\.venv\Scripts\python -m http.server 8767 --bind 127.0.0.1 --directory tests\fixtures\demo_site
 ```
+
+`python --version` が Python 3.11 以上であることを確認してください。
 
 別の PowerShell で設定検証と実クロールを実行します。
 
