@@ -15,6 +15,8 @@ from scraper.models import ScrapyConfig
 
 class DemoCrawlSpider(CrawlSpider):
     name = "demo_crawl"
+    listing_rule_index = 0
+    detail_rule_index = 1
     rules = (
         Rule(
             LinkExtractor(allow=r"/catalog/page-\d+\.html"), callback="parse_listing", follow=True
@@ -38,52 +40,77 @@ class DemoCrawlSpider(CrawlSpider):
         self._items_seen = 0
 
     def start_requests(self) -> Iterable[Request]:
-        if not self.config:
-            for url in self.start_urls:
-                yield Request(url, callback=self._parse)
-            return
-        for url in self.config.start_urls:
-            yield Request(url, callback=self.parse_listing)
+        for url in self.start_urls:
+            yield Request(url, callback=self._parse)
 
     async def start(self) -> AsyncIterator[Request]:
         for request in self.start_requests():
             yield request
 
     def _requests_to_follow(self, response: Response) -> Iterable[Request]:
-        if self.config:
+        for request in super()._requests_to_follow(response):
+            if request is not None and self._can_follow_rule_request(request):
+                yield request
+
+    def parse_start_url(self, response: Response, **kwargs: Any) -> Iterable[dict[str, str]]:
+        if not self.config:
             return ()
-        return (request for request in super()._requests_to_follow(response) if request is not None)
+        if not self._can_parse_listing_page():
+            return ()
+        self.pages_seen += 1
+        return ()
 
     def parse_listing(self, response: Response) -> Iterable[dict[str, str] | Request]:
         if not self.config:
             return
-        if self.pages_seen >= self.config.limits.max_pages:
+        if not self._can_parse_listing_page():
             return
         self.pages_seen += 1
         for row in response.css(self.config.extract.row_selector):
-            if self._items_seen >= self.config.limits.max_items:
+            if not self._can_scrape_item():
                 return
-            item = load_product_item(
-                {
-                    field.name: extract_value(row, field, base_url=response.url)
-                    for field in self.config.extract.fields
-                }
-            )
-            self._items_seen += 1
-            yield item
+            yield self._extract_item(response, row)
 
-        next_css = self.config.crawler.pagination.next_css
-        if (
-            next_css
-            and self.pages_seen < self.config.limits.max_pages
-            and self._items_seen < self.config.limits.max_items
-        ):
-            next_href = response.css(next_css).get()
-            if next_href:
-                yield response.follow(next_href, callback=self.parse_listing)
+    def parse_detail(self, response: Response) -> dict[str, str] | None:
+        if not self.config:
+            return {
+                "title": response.css("h1::text").get(default="").strip(),
+                "price": response.css(".price::text").get(default="").strip(),
+            }
+        if not self._can_scrape_item():
+            return None
+        rows = response.css(self.config.extract.row_selector)
+        if not rows:
+            return None
+        return self._extract_item(response, rows[0])
 
-    def parse_detail(self, response: Response) -> dict[str, str]:
-        return {
-            "title": response.css("h1::text").get(default="").strip(),
-            "price": response.css(".price::text").get(default="").strip(),
-        }
+    def _extract_item(self, response: Response, row: Any) -> dict[str, str]:
+        assert self.config is not None
+        item = load_product_item(
+            {
+                field.name: extract_value(row, field, base_url=response.url)
+                for field in self.config.extract.fields
+            }
+        )
+        self._items_seen += 1
+        return item
+
+    def _can_parse_listing_page(self) -> bool:
+        if not self.config:
+            return True
+        return self.pages_seen < self.config.limits.max_pages
+
+    def _can_scrape_item(self) -> bool:
+        if not self.config:
+            return True
+        return self._items_seen < self.config.limits.max_items
+
+    def _can_follow_rule_request(self, request: Request) -> bool:
+        if not self.config:
+            return True
+        rule_index = int(request.meta.get("rule", -1))
+        if rule_index == self.listing_rule_index:
+            return self._can_parse_listing_page()
+        if rule_index == self.detail_rule_index:
+            return self._can_scrape_item()
+        return True

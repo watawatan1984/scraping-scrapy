@@ -42,13 +42,12 @@ def test_crawl_spider_enforces_page_and_item_limits(tmp_path: Path, demo_site_ur
         "request:\n  delay_seconds: 0.0\n"
         "limits:\n  max_pages: 1\n  max_items: 1\n"
         "extract:\n"
-        "  row_selector: .card\n"
+        "  row_selector: body\n"
         "  fields:\n"
-        "    - name: title\n      css: h2::text\n"
+        "    - name: title\n      css: h1::text\n"
         "    - name: price\n      css: .price::text\n"
-        "    - name: href\n      css: a::attr(href)\n      kind: url\n"
         f"output:\n  path: {output_path.as_posix()}\n"
-        "  field_order: [title, price, href]\n"
+        "  field_order: [title, price]\n"
         "crawler:\n"
         "  spider: crawl\n"
         "  obey_robots_txt: true\n"
@@ -66,9 +65,11 @@ def test_crawl_spider_enforces_page_and_item_limits(tmp_path: Path, demo_site_ur
     assert "1 rows written" in result.stdout
     assert output_path.read_bytes().startswith(b"\xef\xbb\xbf")
     assert output_path.read_text(encoding="utf-8-sig").splitlines() == [
-        "title,price,href",
-        f'Item 1,"1,000 JPY",{demo_site_url}/catalog/detail-1.html',
+        "title,price",
+        'Item 1,"1,000 JPY"',
     ]
+    assert "/catalog/detail-1.html" in result.stderr
+    assert "/catalog/page-2.html" not in result.stderr
 
 
 def test_explicit_empty_feed_is_successful(tmp_path: Path, demo_site_url: str) -> None:
