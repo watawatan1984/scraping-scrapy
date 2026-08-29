@@ -60,16 +60,13 @@ class DemoCrawlSpider(CrawlSpider):
         self.pages_seen += 1
         return ()
 
-    def parse_listing(self, response: Response) -> Iterable[dict[str, str] | Request]:
+    def parse_listing(self, response: Response) -> Iterable[dict[str, str]]:
         if not self.config:
-            return
+            return ()
         if not self._can_parse_listing_page():
-            return
+            return ()
         self.pages_seen += 1
-        for row in response.css(self.config.extract.row_selector):
-            if not self._can_scrape_item():
-                return
-            yield self._extract_item(response, row)
+        return ()
 
     def parse_detail(self, response: Response) -> dict[str, str] | None:
         if not self.config:
