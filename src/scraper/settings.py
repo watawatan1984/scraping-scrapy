@@ -11,7 +11,9 @@ def build_scrapy_settings(config: ScrapyConfig) -> dict[str, object]:
     return {
         "ROBOTSTXT_OBEY": config.crawler.obey_robots_txt,
         "AUTOTHROTTLE_ENABLED": config.crawler.auto_throttle,
+        "AUTOTHROTTLE_START_DELAY": config.request.delay_seconds,
         "RETRY_ENABLED": True,
+        "RETRY_HTTP_CODES": [500, 502, 503, 504, 522, 524, 408, 429],
         "RETRY_TIMES": config.request.max_retries,
         "RETRY_BACKOFF_BASE": config.crawler.retry_backoff_seconds,
         "DOWNLOAD_TIMEOUT": config.request.timeout_seconds,

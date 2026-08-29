@@ -53,7 +53,8 @@ def test_crawl_spider_enforces_page_and_item_limits(tmp_path: Path, demo_site_ur
         "  obey_robots_txt: true\n"
         "  auto_throttle: true\n"
         "  pagination:\n"
-        "    next_css: a.next::attr(href)\n",
+        "    next_css: a.next::attr(href)\n"
+        "logging:\n  level: DEBUG\n",
         encoding="utf-8",
     )
     result = subprocess.run(
@@ -91,7 +92,8 @@ def test_crawl_spider_extracts_only_detail_pages_with_multiple_listing_pages(
         "crawler:\n"
         "  spider: crawl\n"
         "  obey_robots_txt: true\n"
-        "  auto_throttle: true\n",
+        "  auto_throttle: true\n"
+        "logging:\n  level: DEBUG\n",
         encoding="utf-8",
     )
     result = subprocess.run(

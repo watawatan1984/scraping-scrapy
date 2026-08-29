@@ -5,8 +5,9 @@ request:
   delay_seconds: 0.25
   max_retries: 3
   headers: {}
+  cookies: {}
 limits:
-  max_pages: 3
+  max_pages: 2
   max_items: 50
 extract:
   row_selector: ".card"
@@ -24,11 +25,13 @@ output:
   include_header: true
   field_order: [title, price, href]
   dedupe_keys: [href]
+  allow_empty: false
 crawler:
   spider: http
   obey_robots_txt: true
   auto_throttle: true
   cookies_enabled: false
+  retry_backoff_seconds: 0.5
   user_agent: "scraping-scrapy-boilerplate/0.1 (+local-demo)"
   pagination:
     next_css: "a.next::attr(href)"

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import logging
 import sys
 from pathlib import Path
 
@@ -29,11 +28,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"validated {len(config.extract.fields)} extract fields for {config.start_urls[0]}")
         return 0
 
-    logging.basicConfig(
-        level=config.logging.level,
-        format=config.logging.format,
-        stream=sys.stderr,
-    )
     from scraper.runner import run_job
 
     summary = run_job(config)

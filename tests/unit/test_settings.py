@@ -20,7 +20,10 @@ def test_build_scrapy_settings_uses_safe_defaults(tmp_path: Path) -> None:
     settings = build_scrapy_settings(load_config(path))
     assert settings["ROBOTSTXT_OBEY"] is True
     assert settings["AUTOTHROTTLE_ENABLED"] is True
+    assert settings["AUTOTHROTTLE_START_DELAY"] == 0.0
     assert settings["COOKIES_ENABLED"] is False
+    assert settings["RETRY_ENABLED"] is True
+    assert settings["RETRY_HTTP_CODES"] == [500, 502, 503, 504, 522, 524, 408, 429]
     assert settings["RETRY_TIMES"] == 2
     assert settings["RETRY_BACKOFF_BASE"] == 0.5
     assert (
