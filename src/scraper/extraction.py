@@ -35,7 +35,11 @@ def _select(response: Response | Selector, field: FieldSpec) -> SelectorList[Sel
 
 def _selector_values(selectors: SelectorList[Selector], field: FieldSpec) -> Iterable[str]:
     if field.attr:
-        return selectors.attrib.get(field.attr, "") if len(selectors) == 1 else selectors.xpath(f"@{field.attr}").getall()
+        return (
+            selectors.attrib.get(field.attr, "")
+            if len(selectors) == 1
+            else selectors.xpath(f"@{field.attr}").getall()
+        )
     values = selectors.getall() if field.multiple else [selectors.get(default="")]
     return [value for value in values if value is not None]
 
@@ -50,4 +54,9 @@ def _base_url(response: Response | Selector) -> str:
 
 def _selector_targets_url(field: FieldSpec) -> bool:
     selector = field.css or field.xpath or ""
-    return "::attr(href)" in selector or "::attr(src)" in selector or "/@href" in selector or "/@src" in selector
+    return (
+        "::attr(href)" in selector
+        or "::attr(src)" in selector
+        or "/@href" in selector
+        or "/@src" in selector
+    )

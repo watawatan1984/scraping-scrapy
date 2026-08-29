@@ -67,7 +67,9 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
     return ScrapyConfig(
         start_urls=start_urls,
         request=RequestSpec(
-            timeout_seconds=_float(request_raw.get("timeout_seconds", 15.0), "request.timeout_seconds"),
+            timeout_seconds=_float(
+                request_raw.get("timeout_seconds", 15.0), "request.timeout_seconds"
+            ),
             delay_seconds=_float(request_raw.get("delay_seconds", 0.25), "request.delay_seconds"),
             max_retries=_int(request_raw.get("max_retries", 3), "request.max_retries"),
             headers=_env_mapping(request_raw.get("headers", {}), "request.headers"),
@@ -100,10 +102,15 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
                 "crawler.user_agent",
             ),
             pagination=PaginationSpec(
-                next_css=_optional_str(pagination_raw.get("next_css"), "crawler.pagination.next_css")
+                next_css=_optional_str(
+                    pagination_raw.get("next_css"), "crawler.pagination.next_css"
+                )
             ),
         ),
-        logging=LoggingSpec(level=level, format=_str(logging_raw.get("format", DEFAULT_LOG_FORMAT), "logging.format")),
+        logging=LoggingSpec(
+            level=level,
+            format=_str(logging_raw.get("format", DEFAULT_LOG_FORMAT), "logging.format"),
+        ),
     )
 
 
@@ -132,16 +139,15 @@ def _env_mapping(value: object, name: str) -> dict[str, str]:
     for key, item in raw.items():
         key_text = str(key)
         value_text = _str(item, f"{name}.{key_text}")
-        if value_text.startswith("env:"):
-            env_name = value_text[4:]
-            if not env_name:
-                raise ValueError(f"{name}.{key_text} has an empty env reference")
-            try:
-                resolved[key_text] = os.environ[env_name]
-            except KeyError as exc:
-                raise ValueError(f"missing environment variable: {env_name}") from exc
-        else:
-            resolved[key_text] = value_text
+        if not value_text.startswith("env:"):
+            raise ValueError(f"{name}.{key_text} must use an env:VARIABLE_NAME reference")
+        env_name = value_text[4:]
+        if not env_name:
+            raise ValueError(f"{name}.{key_text} has an empty env reference")
+        try:
+            resolved[key_text] = os.environ[env_name]
+        except KeyError as exc:
+            raise ValueError(f"missing environment variable: {env_name}") from exc
     return resolved
 
 

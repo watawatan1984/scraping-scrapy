@@ -14,7 +14,9 @@ def test_extract_value_handles_css_xpath_and_attributes() -> None:
     )
     row = response.css(".card")[0]
     assert extract_value(row, FieldSpec(name="title", css="h2::text")) == "Item 1"
-    assert extract_value(row, FieldSpec(name="href", xpath=".//a/@href")) == "/catalog/detail-1.html"
+    assert (
+        extract_value(row, FieldSpec(name="href", xpath=".//a/@href")) == "/catalog/detail-1.html"
+    )
 
 
 def test_extract_value_joins_multiple_and_applies_default() -> None:
@@ -23,8 +25,16 @@ def test_extract_value_joins_multiple_and_applies_default() -> None:
         body=b"<main><span>A</span><span> B </span></main>",
         encoding="utf-8",
     )
-    assert extract_value(response, FieldSpec(name="tags", css="span::text", multiple=True, join_with=", ")) == "A, B"
-    assert extract_value(response, FieldSpec(name="missing", css=".missing::text", default="n/a")) == "n/a"
+    assert (
+        extract_value(
+            response, FieldSpec(name="tags", css="span::text", multiple=True, join_with=", ")
+        )
+        == "A, B"
+    )
+    assert (
+        extract_value(response, FieldSpec(name="missing", css=".missing::text", default="n/a"))
+        == "n/a"
+    )
 
 
 def test_normalize_row_collapses_whitespace_and_none() -> None:

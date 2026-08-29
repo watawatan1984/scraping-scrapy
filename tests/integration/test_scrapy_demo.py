@@ -27,6 +27,6 @@ def test_run_job_writes_expected_csv(tmp_path: Path, demo_site_url: str) -> None
     summary = run_job(load_config(path))
     assert summary.rows_written == 2
     assert output_path.read_bytes().startswith(b"\xef\xbb\xbf")
-    assert output_path.read_text(encoding="utf-8-sig") == Path("examples/expected/results.csv").read_text(
-        encoding="utf-8-sig"
-    )
+    assert output_path.read_text(encoding="utf-8-sig") == Path(
+        "examples/expected/results.csv"
+    ).read_text(encoding="utf-8-sig")
