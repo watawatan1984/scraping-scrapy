@@ -38,7 +38,10 @@ class DemoCrawlSpider(CrawlSpider):
             return
         for row in response.css(self.config.extract.row_selector):
             yield normalize_row(
-                {field.name: extract_value(row, field) for field in self.config.extract.fields}
+                {
+                    field.name: extract_value(row, field, base_url=response.url)
+                    for field in self.config.extract.fields
+                }
             )
 
     def parse_detail(self, response: Response) -> dict[str, str]:

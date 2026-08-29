@@ -9,7 +9,9 @@ from scrapy.http import Response
 from scraper.models import FieldSpec
 
 
-def extract_value(response: Response | Selector, field: FieldSpec) -> str | None:
+def extract_value(
+    response: Response | Selector, field: FieldSpec, base_url: str | None = None
+) -> str | None:
     selectors = _select(response, field)
     values = [_normalize_piece(value) for value in _selector_values(selectors, field)]
     values = [value for value in values if value]
@@ -17,7 +19,7 @@ def extract_value(response: Response | Selector, field: FieldSpec) -> str | None
         return field.default or None
     value = field.join_with.join(values) if field.multiple else values[0]
     if field.kind == "url" or field.attr in {"href", "src"} or _selector_targets_url(field):
-        return urljoin(_base_url(response), value)
+        return urljoin(base_url or _base_url(response), value)
     return value
 
 

@@ -46,7 +46,10 @@ class DemoHttpSpider(scrapy.Spider):
         self.pages_seen += 1
         for row in response.css(self.config.extract.row_selector):
             item = normalize_row(
-                {field.name: extract_value(row, field) for field in self.config.extract.fields}
+                {
+                    field.name: extract_value(row, field, base_url=response.url)
+                    for field in self.config.extract.fields
+                }
             )
             yield item
             if (
