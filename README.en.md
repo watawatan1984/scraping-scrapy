@@ -26,6 +26,12 @@ In another PowerShell window, validate the config and run the real crawl.
 .\.venv\Scripts\python -m scraper --config config\example.yaml
 ```
 
+If the venv is already activated, or on another OS, use this shared CLI form:
+
+```powershell
+python -m scraper --config config/example.yaml
+```
+
 Expected evidence is a stdout line equivalent to `2 rows written to output\items.csv` and a BOM-prefixed `utf-8-sig` CSV.
 
 ```csv
@@ -153,3 +159,8 @@ If CSV text is garbled, keep `encoding: utf-8-sig` when opening it in Excel. If 
 ## Related scraping-xxx repositories
 
 This is the Scrapy version. The related `scraping-xxx` repositories should follow the same operating contract: prefer HTTP-accessible source data, keep target and extraction rules in config, preserve output/log/test evidence, and never commit secrets or cookies.
+
+- [Selenium version](https://github.com/watawatan1984/scraping-selenium)
+- [Playwright version](https://github.com/watawatan1984/scraping-playwright)
+- [Scrapy version](https://github.com/watawatan1984/scraping-scrapy)
+- [Scrapling version](https://github.com/watawatan1984/scraping-scrapling)

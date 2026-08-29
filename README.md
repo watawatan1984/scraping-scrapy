@@ -26,6 +26,12 @@ python -m venv .venv
 .\.venv\Scripts\python -m scraper --config config\example.yaml
 ```
 
+venvをactivate済みの場合や他OSでは、共有CLI形式として次のコマンドでも実行できます。
+
+```powershell
+python -m scraper --config config/example.yaml
+```
+
 期待される証拠は、標準出力の `2 rows written to output\items.csv` 相当の表示と、BOM 付き `utf-8-sig` の CSV です。
 
 ```csv
@@ -153,3 +159,8 @@ CSV が文字化けする場合は `encoding: utf-8-sig` のまま Excel で開�
 ## 関連するscraping-xxxリポジトリ
 
 このリポジトリは Scrapy 版です。関連する `scraping-xxx` リポジトリを使う場合も、共通方針は同じです。HTTP で取れるデータを優先し、設定ファイルに対象と抽出ルールを閉じ込め、出力・ログ・テストで証拠を残し、secret や cookie をリポジトリへ入れません。
+
+- [Selenium版](https://github.com/watawatan1984/scraping-selenium)
+- [Playwright版](https://github.com/watawatan1984/scraping-playwright)
+- [Scrapy版](https://github.com/watawatan1984/scraping-scrapy)
+- [Scrapling版](https://github.com/watawatan1984/scraping-scrapling)
