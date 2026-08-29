@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Iterable
 from typing import Any, TypeAlias, cast
 
 import scrapy
 from scrapy.http import Response
 
-from scraper.extraction import extract_value, normalize_row
+from scraper.extraction import extract_value
+from scraper.loaders import load_product_item
 from scraper.models import ScrapyConfig
 
 CookieValue: TypeAlias = str | bytes | bool | float | int
@@ -28,6 +29,7 @@ class DemoHttpSpider(scrapy.Spider):
         else:
             self.required_fields = []
             self.dedupe_keys = []
+        self._items_seen = 0
 
     def start_requests(self) -> Iterable[scrapy.Request]:
         if not self.config:
@@ -38,28 +40,36 @@ class DemoHttpSpider(scrapy.Spider):
         for url in self.config.start_urls:
             yield scrapy.Request(url, callback=self.parse, cookies=cookies)
 
+    async def start(self) -> AsyncIterator[scrapy.Request]:
+        for request in self.start_requests():
+            yield request
+
     def parse(self, response: Response) -> Iterable[dict[str, str] | scrapy.Request]:
         if not self.config:
             yield from self._parse_builtin_demo(response)
             return
 
+        if self.pages_seen >= self.config.limits.max_pages:
+            return
         self.pages_seen += 1
         for row in response.css(self.config.extract.row_selector):
-            item = normalize_row(
+            if self._items_seen >= self.config.limits.max_items:
+                return
+            item = load_product_item(
                 {
                     field.name: extract_value(row, field, base_url=response.url)
                     for field in self.config.extract.fields
                 }
             )
+            self._items_seen += 1
             yield item
-            if (
-                self.crawler.stats.get_value("item_scraped_count", 0) + 1
-                >= self.config.limits.max_items
-            ):
-                return
 
         next_css = self.config.crawler.pagination.next_css
-        if next_css and self.pages_seen < self.config.limits.max_pages:
+        if (
+            next_css
+            and self.pages_seen < self.config.limits.max_pages
+            and self._items_seen < self.config.limits.max_items
+        ):
             next_href = response.css(next_css).get()
             if next_href:
                 yield response.follow(next_href, callback=self.parse, cookies=self._cookies())

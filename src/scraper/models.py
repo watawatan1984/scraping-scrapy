@@ -51,6 +51,7 @@ class OutputSpec:
     include_header: bool = True
     field_order: list[str] = field(default_factory=list)
     dedupe_keys: list[str] = field(default_factory=list)
+    allow_empty: bool = False
 
 
 @dataclass(slots=True)
@@ -65,6 +66,7 @@ class CrawlerSpec:
     obey_robots_txt: bool = True
     auto_throttle: bool = True
     cookies_enabled: bool = False
+    retry_backoff_seconds: float = 0.5
     user_agent: str = "scraping-scrapy-boilerplate/0.1 (+local-demo)"
     pagination: PaginationSpec = field(default_factory=PaginationSpec)
 

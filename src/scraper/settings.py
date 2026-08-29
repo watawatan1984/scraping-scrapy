@@ -13,14 +13,20 @@ def build_scrapy_settings(config: ScrapyConfig) -> dict[str, object]:
         "AUTOTHROTTLE_ENABLED": config.crawler.auto_throttle,
         "RETRY_ENABLED": True,
         "RETRY_TIMES": config.request.max_retries,
+        "RETRY_BACKOFF_BASE": config.crawler.retry_backoff_seconds,
         "DOWNLOAD_TIMEOUT": config.request.timeout_seconds,
         "DOWNLOAD_DELAY": config.request.delay_seconds,
+        "DOWNLOADER_MIDDLEWARES": {
+            "scrapy.downloadermiddlewares.retry.RetryMiddleware": None,
+            "scraper.retry.RetryBackoffMiddleware": 550,
+        },
         "COOKIES_ENABLED": config.crawler.cookies_enabled,
         "USER_AGENT": config.crawler.user_agent,
         "DEFAULT_REQUEST_HEADERS": config.request.headers,
         "ITEM_PIPELINES": {"scraper.pipelines.RequiredFieldsPipeline": 300},
         "LOG_LEVEL": config.logging.level,
         "LOG_FORMAT": config.logging.format,
+        "FEED_STORE_EMPTY": config.output.allow_empty,
         "FEEDS": {
             str(output_path): {
                 "format": "csv",

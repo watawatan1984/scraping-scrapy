@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from pathlib import Path
 
 from scraper.config import load_config
@@ -30,3 +32,66 @@ def test_run_job_writes_expected_csv(tmp_path: Path, demo_site_url: str) -> None
     assert output_path.read_text(encoding="utf-8-sig") == Path(
         "examples/expected/results.csv"
     ).read_text(encoding="utf-8-sig")
+
+
+def test_crawl_spider_enforces_page_and_item_limits(tmp_path: Path, demo_site_url: str) -> None:
+    config_path = tmp_path / "crawl.yaml"
+    output_path = tmp_path / "output/crawl-items.csv"
+    config_path.write_text(
+        f"start_urls:\n  - {demo_site_url}/catalog/page-1.html\n"
+        "request:\n  delay_seconds: 0.0\n"
+        "limits:\n  max_pages: 1\n  max_items: 1\n"
+        "extract:\n"
+        "  row_selector: .card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        "    - name: price\n      css: .price::text\n"
+        "    - name: href\n      css: a::attr(href)\n      kind: url\n"
+        f"output:\n  path: {output_path.as_posix()}\n"
+        "  field_order: [title, price, href]\n"
+        "crawler:\n"
+        "  spider: crawl\n"
+        "  obey_robots_txt: true\n"
+        "  auto_throttle: true\n"
+        "  pagination:\n"
+        "    next_css: a.next::attr(href)\n",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "scraper", "--config", str(config_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "1 rows written" in result.stdout
+    assert output_path.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert output_path.read_text(encoding="utf-8-sig").splitlines() == [
+        "title,price,href",
+        f'Item 1,"1,000 JPY",{demo_site_url}/catalog/detail-1.html',
+    ]
+
+
+def test_explicit_empty_feed_is_successful(tmp_path: Path, demo_site_url: str) -> None:
+    config_path = tmp_path / "empty.yaml"
+    output_path = tmp_path / "output/empty.csv"
+    config_path.write_text(
+        f"start_urls:\n  - {demo_site_url}/catalog/page-1.html\n"
+        "request:\n  delay_seconds: 0.0\n"
+        "limits:\n  max_pages: 1\n  max_items: 1\n"
+        "extract:\n"
+        "  row_selector: .missing-card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        f"output:\n  path: {output_path.as_posix()}\n"
+        "  allow_empty: true\n",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "scraper", "--config", str(config_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "0 rows written" in result.stdout
+    assert output_path.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert output_path.read_text(encoding="utf-8-sig").splitlines() == ["title"]

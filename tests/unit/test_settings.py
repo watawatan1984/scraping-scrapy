@@ -22,4 +22,10 @@ def test_build_scrapy_settings_uses_safe_defaults(tmp_path: Path) -> None:
     assert settings["AUTOTHROTTLE_ENABLED"] is True
     assert settings["COOKIES_ENABLED"] is False
     assert settings["RETRY_TIMES"] == 2
+    assert settings["RETRY_BACKOFF_BASE"] == 0.5
+    assert (
+        settings["DOWNLOADER_MIDDLEWARES"]["scrapy.downloadermiddlewares.retry.RetryMiddleware"]
+        is None
+    )
+    assert settings["DOWNLOADER_MIDDLEWARES"]["scraper.retry.RetryBackoffMiddleware"] == 550
     assert settings["FEEDS"]

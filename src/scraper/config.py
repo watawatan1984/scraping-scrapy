@@ -21,6 +21,14 @@ from scraper.models import (
 
 LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 DEFAULT_LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
+PROTECTED_OUTPUT_PARTS = {
+    "src",
+    "config",
+    "examples",
+    "expected",
+    "fixtures",
+    "tests",
+}
 T = TypeVar("T")
 
 
@@ -63,6 +71,7 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
     field_order = _str_list(output_raw.get("field_order"), "output.field_order", default=[])
     if not field_order:
         field_order = [field.name for field in fields]
+    output_path = _safe_output_path(_str(output_raw.get("path"), "output.path"))
 
     return ScrapyConfig(
         start_urls=start_urls,
@@ -84,11 +93,12 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
             fields=fields,
         ),
         output=OutputSpec(
-            path=Path(_str(output_raw.get("path"), "output.path")),
+            path=output_path,
             encoding=_str(output_raw.get("encoding", "utf-8-sig"), "output.encoding"),
             include_header=_bool(output_raw.get("include_header", True), "output.include_header"),
             field_order=field_order,
             dedupe_keys=_str_list(output_raw.get("dedupe_keys"), "output.dedupe_keys", default=[]),
+            allow_empty=_bool(output_raw.get("allow_empty", False), "output.allow_empty"),
         ),
         crawler=CrawlerSpec(
             spider=cast(Any, spider),
@@ -97,6 +107,10 @@ def validate_config(raw: dict[str, object]) -> ScrapyConfig:
             ),
             auto_throttle=_bool(crawler_raw.get("auto_throttle", True), "crawler.auto_throttle"),
             cookies_enabled=cookies_enabled,
+            retry_backoff_seconds=_float(
+                crawler_raw.get("retry_backoff_seconds", 0.5),
+                "crawler.retry_backoff_seconds",
+            ),
             user_agent=_str(
                 crawler_raw.get("user_agent", "scraping-scrapy-boilerplate/0.1 (+local-demo)"),
                 "crawler.user_agent",
@@ -149,6 +163,22 @@ def _env_mapping(value: object, name: str) -> dict[str, str]:
         except KeyError as exc:
             raise ValueError(f"missing environment variable: {env_name}") from exc
     return resolved
+
+
+def _safe_output_path(value: str) -> Path:
+    path = Path(value)
+    if path.suffix.lower() != ".csv":
+        raise ValueError("output.path must point to a .csv file")
+
+    parts = {part.lower() for part in path.parts}
+    protected_hits = parts & PROTECTED_OUTPUT_PARTS
+    if protected_hits:
+        hit_list = ", ".join(sorted(protected_hits))
+        raise ValueError(f"output.path may not target protected project paths: {hit_list}")
+
+    if "output" not in parts:
+        raise ValueError("output.path must be inside an output directory")
+    return path
 
 
 def _mapping(value: object, name: str, default: T | None = None) -> Mapping[str, object] | T:

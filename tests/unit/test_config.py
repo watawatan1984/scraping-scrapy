@@ -83,3 +83,33 @@ def test_load_config_rejects_literal_header_secret(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="must use an env"):
         load_config(path)
+
+
+def test_load_config_rejects_protected_output_paths(tmp_path: Path) -> None:
+    path = tmp_path / "example.yaml"
+    path.write_text(
+        "start_urls:\n  - http://127.0.0.1:8767/catalog/page-1.html\n"
+        "extract:\n"
+        "  row_selector: .card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        "output:\n  path: examples/expected/results.csv\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="protected project paths"):
+        load_config(path)
+
+
+def test_load_config_requires_output_directory_for_csv(tmp_path: Path) -> None:
+    path = tmp_path / "example.yaml"
+    path.write_text(
+        "start_urls:\n  - http://127.0.0.1:8767/catalog/page-1.html\n"
+        "extract:\n"
+        "  row_selector: .card\n"
+        "  fields:\n"
+        "    - name: title\n      css: h2::text\n"
+        "output:\n  path: items.csv\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="inside an output directory"):
+        load_config(path)
